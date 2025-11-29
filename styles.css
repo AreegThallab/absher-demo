@@ -1,0 +1,901 @@
+* {
+    box-sizing: border-box;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+body {
+    margin: 0;
+    background-color: #f7f7f7;
+    direction: rtl;
+    text-align: right;
+}
+
+/* لو حبّيت تميّز جسم الداشبورد */
+.dash-body {
+    margin: 0;
+    background-color: #f7f7f7;
+    direction: rtl;
+}
+
+/* ===========================
+   Top navigation (لصفحات ثانية مثل login/register)
+   =========================== */
+.top-nav {
+    display: flex;
+    flex-direction: row-reverse;   /* يمين: أبشر، يسار: الوزارة + 2030 */
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 40px;
+    background-color: #ffffff;
+    border-bottom: 1px solid #eee;
+}
+
+/* يمين: شعار أبشر + الروابط */
+.nav-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.absher-logo-img {
+    height: 50px;
+}
+
+.nav-right a,
+.nav-center a {
+    text-decoration: none;
+    color: #222;
+    font-size: 14px;
+}
+
+.nav-right a.active {
+    color: #00883b;
+    font-weight: 600;
+}
+
+/* وسط: English + أيقونة الكرة + ابحث */
+.nav-center {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.icon-globe {
+    font-size: 16px;
+}
+
+/* يسار: شعار الداخلية + رؤية 2030 */
+.nav-left {
+    display: flex;
+    align-items: center;
+}
+
+.moi-vision-img {
+    height: 48px;
+}
+
+/* ===========================
+   Page layout العام (نماذج/كروت)
+   =========================== */
+.page {
+    display: flex;
+    justify-content: flex-start;
+    padding: 40px 0 40px 60px;  /* فورم على اليسار ومساحة فاضية يمين */
+    direction: ltr;              /* يخلي الكارد يسار */
+}
+
+/* Card عام (يُستخدم في أكثر من صفحة) */
+.card {
+    background-color: #ffffff;
+    width: 420px;
+    padding: 30px 30px 25px;
+    border-radius: 14px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+    direction: rtl;     /* محتوى عربي */
+    text-align: right;
+}
+
+.card h2 {
+    margin-top: 0;
+    margin-bottom: 25px;
+    font-size: 22px;
+}
+
+/* Form fields */
+.field {
+    margin-bottom: 18px;
+}
+
+.field label {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+.field input,
+.field select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+}
+
+/* Buttons */
+.btn-primary {
+    width: 100%;
+    padding: 11px;
+    border-radius: 8px;
+    border: none;
+    background-color: #00883b;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+.btn-primary:hover {
+    background-color: #007132;
+}
+
+.btn-secondary {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid #00883b;
+    background-color: #ffffff;
+    color: #00883b;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+/* Small links */
+.small-link,
+.link {
+    font-size: 13px;
+    margin-top: 8px;
+    color: #00883b;
+    text-decoration: none;
+    display: inline-block;
+}
+
+/* Messages */
+.msg-error {
+    background-color: #ffe5e5;
+    color: #b00020;
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    font-size: 13px;
+}
+
+.msg-success {
+    background-color: #e6f4ea;
+    color: #137333;
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    font-size: 13px;
+}
+
+/* =================================
+   Dashboard Header (مثل أبشر بالضبط)
+   ================================= */
+
+.dash-header-strip {
+    display: grid;
+    grid-template-columns: auto 1fr auto;  /* يمين: أبشر+2030 | وسط: كروت | يسار: شعار الوزارة */
+    align-items: center;
+    gap: 20px;
+    padding: 8px 60px;
+    background-color: #ffffff;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+
+/* يمين: شعار أبشر + رؤية 2030 */
+.dash-header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: flex-end;
+}
+
+.dash-logo-absher {
+    height: 58px;
+}
+
+.dash-logo-vision {
+    height: 52px;
+}
+
+/* وسط: كروت القائمة العلوية */
+.dash-header-center {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 8px;
+}
+
+.dash-top-card {
+    background-color: #ffffff;
+    border-radius: 10px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.04);
+    font-size: 12px;
+    border: none;
+    cursor: pointer;
+}
+
+.dash-top-card:hover {
+    background-color: #fafafa;
+}
+
+.dash-top-icon {
+    font-size: 16px;
+}
+
+.dash-top-user {
+    margin-right: auto;
+    display: flex;
+    align-items: center;
+}
+
+.dash-user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: #00883b;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.dash-user-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.dash-user-name {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.dash-user-label {
+    font-size: 11px;
+    color: #777;
+}
+
+/* يسار: شعار وزارة الداخلية */
+.dash-header-left {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.dash-logo-moi {
+    height: 72px;
+}
+
+/* ===========================
+   Dashboard Search bar
+   =========================== */
+
+.dash-search-bar {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    margin: 12px 60px 25px;
+}
+
+.dash-search-bar input {
+    width: 60%;
+    padding: 10px 12px;
+    border: 1px solid #ccc;
+    border-radius: 0 8px 8px 0;
+    font-size: 14px;
+}
+
+.dash-search-bar button {
+    padding: 10px 22px;
+    border: none;
+    background-color: #00883b;
+    color: #fff;
+    border-radius: 8px 0 0 8px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+/* ===========================
+   Dashboard Main Layout
+   =========================== */
+
+/* الحاوية العامة للمحتوى تحت الهيدر */
+.dash-main-layout {
+    display: flex;
+    flex-direction: row-reverse;   /* القائمة يمين – المحتوى يسار */
+    align-items: flex-start;
+    gap: 24px;
+    padding: 0 60px 40px;
+    background-color: #f7f7f7;
+}
+
+/* ـــ القائمة الجانبية (يمين) ـــ */
+.dash-sidebar {
+    background-color: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+    width: 260px;
+    padding-bottom: 10px;
+    align-self: flex-start;
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid #eee;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.sidebar-back {
+    font-size: 22px;
+}
+
+.sidebar-menu-icon {
+    font-size: 18px;
+}
+
+.sidebar-menu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.sidebar-menu li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.sidebar-menu li.active,
+.sidebar-menu li:hover {
+    background-color: #f0faf4;
+    border-right: 3px solid #00883b;
+}
+
+.sidebar-icon {
+    font-size: 18px;
+    color: #00883b;
+}
+
+/* ـــ المحتوى الرئيسي (يسار) ـــ */
+.dash-content {
+    flex: 1;
+    background-color: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+    padding: 25px 30px 30px;
+}
+
+/* الخدمات الرئيسية (الكروت الخمسة) */
+.main-services-row {
+    display: flex;
+    flex-direction: row-reverse;   /* نفس اتجاه أبشر: أول كرت من اليمين */
+    gap: 18px;
+    margin-bottom: 28px;
+}
+
+.main-service-card {
+    flex: 1;
+    background-color: #ffffff;
+    border-radius: 16px;
+    padding: 18px 10px 14px;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.06);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+}
+
+.main-service-icon {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    border: 1px solid #e0e0e0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    color: #00883b;
+}
+
+.main-service-title {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* فاصل بين الخدمات الرئيسية وخدمات أخرى */
+.dash-divider-line {
+    height: 1px;
+    background: #e4e4e4;
+    margin: 30px 0 15px;
+}
+
+.dash-section-title {
+    font-size: 16px;
+    margin: 0 0 18px 0;
+}
+
+/* خدمات أخرى */
+.other-services-row {
+    display: flex;
+    flex-wrap: wrap;
+    flex-direction: row-reverse;   /* برضه من اليمين مثل أبشر */
+    gap: 16px;
+}
+
+.other-service-card {
+    position: relative;
+    background-color: #ffffff;
+    border-radius: 14px;
+    padding: 14px 14px 16px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.04);
+    font-size: 13px;
+    width: 190px;
+}
+
+.other-service-icon {
+    font-size: 26px;
+    color: #00883b;
+    margin-bottom: 6px;
+}
+
+.other-service-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.other-service-text {
+    margin: 0;
+    color: #555;
+    font-size: 12px;
+}
+
+.tag-label {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    background-color: #e53935;
+    color: #fff;
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 999px;
+}
+
+/* رابط قابل للضغط يغطي كرت الخدمة */
+.other-service-link {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+}
+
+/* ===========================
+   Dashboard Footer (مثل أبشر)
+   =========================== */
+
+.dash-footer-strip {
+    display: grid;
+    grid-template-columns: 230px repeat(3, minmax(0, 1fr));
+    gap: 30px;
+    margin: 0 60px 30px;
+    padding-top: 25px;
+    border-top: 1px solid #e0e0e0;
+    font-size: 13px;
+}
+
+.dash-footer-brand {
+    background-color: #00883b;
+    color: #fff;
+    border-radius: 18px 18px 0 0;
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.dash-footer-logo-box {
+    width: 70px;
+    height: 70px;
+    border-radius: 10px;
+    border: 2px solid #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 8px;
+}
+
+.dash-footer-absher-text {
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.dash-footer-number {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.dash-footer-col h4 {
+    margin: 0 0 10px 0;
+    font-size: 14px;
+}
+
+.dash-footer-col a {
+    display: block;
+    text-decoration: none;
+    color: #555;
+    margin-bottom: 4px;
+    font-size: 13px;
+}
+
+.dash-footer-col a:hover {
+    color: #00883b;
+}
+
+.dash-footer-social {
+    margin-top: 10px;
+    display: flex;
+    gap: 8px;
+}
+
+.social-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid #ccc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+}
+
+/* ===============================
+   Register Page — Absher Original Direction
+   =============================== */
+
+.register-layout {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr; /* يسار نص / يمين فورم */
+    padding: 40px 60px;
+    gap: 40px;
+}
+
+/* نخلي الكارد (الفورم) في العمود اليمين */
+.register-card {
+    order: 1;                 /* يمين */
+    max-width: 650px;
+    width: 100%;
+    background: #fff;
+    border-radius: 14px;
+    padding: 25px 30px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+}
+
+/* ونخلي التعليمات في العمود اليسار */
+.register-info {
+    order: 2;                 /* يسار */
+    line-height: 1.9;
+    font-size: 14px;
+    padding-right: 20px;
+}
+
+/* تنسيق العناوين */
+.register-info h3 {
+    margin-top: 0;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+/* عنوان بيانات القسم */
+.section-title {
+    font-size: 14px;
+    margin: 15px 0 10px;
+    font-weight: 600;
+}
+
+/* صندوق التحذير الأزرق */
+.warning-box {
+    background-color: #d7e9f8;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 20px;
+    border-right: 5px solid #2e8bdc; /* مثل أبشر */
+}
+
+/* حقل الجوال */
+.phone-input {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.phone-input span {
+    padding: 10px 12px;
+    background: #eee;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+}
+
+/* ضبط حقول الإدخال في صفحة التسجيل */
+.register-card .field input {
+    direction: ltr; /* مهم للجوال والإيميل */
+}
+
+/* =============================
+   صفحة تسجيل الدخول (بعد العكس)
+   ============================= */
+
+.login-two-column {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;  /* الصورة أكبر — البوكس يمين */
+    height: calc(100vh - 90px);       /* نفس ارتفاع الشاشة تقريباً */
+    background: #fff;
+}
+
+/* يسار: الصورة */
+.login-left-image {
+    background-image: url("images/login-bg.png");
+    background-size: cover;          /* تغطي الشاشة */
+    background-position: center;     /* بدون قص */
+    background-repeat: no-repeat;
+}
+
+/* يمين: البوكس */
+.login-right-box {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px;
+    background: #f7f7f7;
+}
+
+/* كرت تسجيل الدخول */
+.login-card {
+    background-color: #ffffff;
+    width: 430px;                     /* كبرناه شوي */
+    padding: 35px 35px 30px;
+    border-radius: 20px;
+    box-shadow: 0 18px 35px rgba(0,0,0,0.12);
+    direction: rtl;
+    text-align: right;
+}
+
+.login-card h2 {
+    text-align: center;
+    margin-bottom: 25px;
+    font-size: 24px;
+}
+
+/* ============================
+   صفحة رمز التحقق (OTP)
+   ============================ */
+
+.verify-page {
+    min-height: calc(100vh - 90px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #f7fbfa;
+    padding: 40px 20px;
+}
+
+.verify-box {
+    background-color: #ffffff;
+    width: 520px;
+    max-width: 100%;
+    padding: 40px 40px 35px;
+    border-radius: 18px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.08);
+    text-align: center;
+    direction: rtl;
+}
+
+.verify-logos {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 10px;
+}
+
+.verify-logo-absher,
+.verify-logo-moi {
+    height: 60px;
+}
+
+.verify-title {
+    font-size: 26px;
+    margin: 10px 0 8px;
+    color: #222;
+}
+
+.verify-text {
+    font-size: 15px;
+    margin: 0 0 8px;
+    color: #555;
+}
+
+.verify-phone {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    margin: 12px 0 6px;
+}
+
+/* خانات الرمز */
+.otp-inputs {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin: 30px 0 25px;
+}
+
+.otp-digit {
+    width: 48px;
+    height: 52px;
+    text-align: center;
+    font-size: 22px;
+    border-radius: 10px;
+    border: 1px solid #cfd8dc;
+    outline: none;
+}
+
+.otp-digit:focus {
+    border-color: #00883b;
+    box-shadow: 0 0 0 2px rgba(0,136,59,0.2);
+}
+
+/* الأزرار تحت الرمز */
+.verify-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+
+/* تعديل بسيط للأزرار الموجودة أصلاً */
+.btn-secondary {
+    padding: 10px 22px;
+    border-radius: 8px;
+    border: 1px solid #00883b;
+    background-color: #ffffff;
+    color: #00883b;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+/* إطار صفحة الصوت (Gradio iframe لاحقاً) */
+.voice-frame {
+    width: 100%;
+    height: 500px;
+    border: none;
+    border-radius: 14px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+    background-color: #fff;
+}
+
+/* ============================
+   خدمات المركبات (vehicles_services.php)
+   ============================ */
+
+/* لو حابة ترتّبي الأيقونة والعنوان في هيدر السايدبار */
+.sidebar-header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.vehicles-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 14px;
+    color: #555;
+}
+
+.vehicles-breadcrumb {
+    color: #555;
+}
+
+.vehicles-icon {
+    font-size: 22px;
+}
+
+.vehicles-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.vehicles-tab {
+    border: 1px solid #ccc;
+    background-color: #fff;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.vehicles-tab-active {
+    border-color: #00883b;
+    background-color: #e5f6ee;
+    color: #00883b;
+}
+
+.vehicles-services-list {
+    list-style: none;
+    padding: 0;
+    margin: 10px 0 0;
+}
+
+.vehicles-services-list li {
+    border-bottom: 1px solid #eee;
+    padding: 10px 0;
+}
+
+.vehicles-services-list li a {
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.vehicles-services-list li a strong {
+    font-size: 14px;
+}
+
+.vehicles-services-list li a span {
+    font-size: 12px;
+    color: #666;
+}
+
+/* صفحة رمز تحقق الشخص المفوَّض له */
+.delegate-otp-box .verify-title {
+    font-size: 24px;
+    margin-bottom: 10px;
+}
+
+.delegate-otp-input {
+    width: 100%;
+    max-width: 420px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid #cfd8dc;
+    font-size: 18px;
+    text-align: center;
+    letter-spacing: 4px;
+    direction: ltr;            /* عشان الأرقام تكون مرتبة */
+    box-sizing: border-box;
+}
+
+.delegate-otp-input::placeholder {
+    font-size: 14px;
+    letter-spacing: 0;
+    color: #9e9e9e;
+}
