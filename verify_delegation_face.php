@@ -7,13 +7,16 @@ if (session_status() === PHP_SESSION_NONE) {
 
 include 'header.php';
 
+// وضع الاختبار؟ (لو تبين زر تخطي)
+$debug_mode = isset($_GET['debug']) && $_GET['debug'] == '1';
+
 // لازم تكون عملية التفويض شغّالة
 if (!isset($_SESSION['pending_delegation'], $_SESSION['delegation_step'])) {
     header("Location: delegate_vehicle.php");
     exit;
 }
 
-// نتأكد إنه خلص رمز التحقق
+// لازم نكون في خطوة الوجه
 if ($_SESSION['delegation_step'] !== 'face') {
     header("Location: verify_delegation.php");
     exit;
@@ -23,7 +26,7 @@ $error = "";
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    // زر إلغاء
+    // زر إلغاء العملية كاملة
     if (isset($_POST['cancel'])) {
         unset(
             $_SESSION['pending_delegation'],
@@ -35,32 +38,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    // زر تخطي الوجه (للاختبار فقط)
+    if ($debug_mode && isset($_POST['skip'])) {
+        $_SESSION['delegation_step'] = 'voice';
+        header("Location: verify_delegation_voice.php");
+        exit;
+    }
+
     // زر "تم التحقق بالوجه بنجاح"
     if (isset($_POST['face_ok'])) {
 
         $result_file = __DIR__ . '/face_result.json';
 
         if (!file_exists($result_file)) {
-            $error = "لا توجد نتيجة تحقق حديثة من نظام التعرف على الوجه. الرجاء تنفيذ التحقق ثم المحاولة مرة أخرى.";
+            $error = "لا توجد نتيجة تحقق حديثة. الرجاء تنفيذ التحقق بالوجه أولاً.";
         } else {
             $json = file_get_contents($result_file);
             $data = json_decode($json, true);
 
             if (!$data || !isset($data['verified'])) {
-                $error = "تعذر قراءة نتيجة التحقق من الوجه. الرجاء المحاولة مرة أخرى.";
+                $error = "تعذّر قراءة نتيجة التحقق من الوجه.";
             } else {
-
-                // تحقّق من أن النتيجة حديثة (مثلاً خلال آخر دقيقتين)
                 $now = time();
-                $ts  = isset($data['timestamp']) ? (int)$data['timestamp'] : 0;
+                $ts  = isset($data['timestamp']) ? intval($data['timestamp']) : 0;
 
+                // نتأكد إن النتيجة جديدة (مثلاً خلال آخر دقيقتين)
                 if ($ts === 0 || ($now - $ts) > 120) {
-                    $error = "نتيجة التحقق قديمة. الرجاء إعادة التحقق بالوجه ثم المحاولة.";
+                    $error = "نتيجة التحقق قديمة. الرجاء إعادة المحاولة.";
                 } elseif (empty($data['verified'])) {
-                    // verified = false → شخص مختلف
-                    $error = "نتيجة التحقق من الوجه تشير إلى أن الشخص مختلف، لا يمكن المتابعة لإصدار التفويض.";
+                    $score = isset($data['score']) ? $data['score'] : null;
+                    $error = "الوجه غير مطابق لصاحب الحساب." .
+                             ($score !== null ? " (درجة التطابق: " . htmlspecialchars($score) . ")" : "");
                 } else {
-                    // verified = true → نكمّل للخطوة التالية (الصوت)
+                    // ✅ هنا الوجه متحقق → ننتقل للصوت
                     $_SESSION['delegation_step'] = 'voice';
                     header("Location: verify_delegation_voice.php");
                     exit;
@@ -75,17 +85,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="verify-box">
 
         <div class="verify-logos">
-            <img src="images/absher-logo.png" alt="Absher" class="verify-logo-absher">
-            <img src="images/Ministry-of-Interior-01.png" alt="Ministry of Interior" class="verify-logo-moi">
+            <img src="images/absher-logo.png" class="verify-logo-absher" alt="Absher">
+            <img src="images/Ministry-of-Interior-01.png" class="verify-logo-moi" alt="MOI">
         </div>
 
         <h1 class="verify-title">التحقق بالوجه</h1>
-        <p class="verify-text">
-            الرجاء تنفيذ التحقق بالوجه (Face ID) قبل متابعة إصدار تفويض المركبة.
-        </p>
 
-        <p class="verify-text" style="font-size:13px;color:#666;margin-top:6px;">
-            (يتم استخدام نموذج DeepFace لمقارنة صورتك الحالية بالصورة المرجعية المسجلة في النظام.)
+        <p class="verify-text">
+            الرجاء تنفيذ التحقق بالوجه قبل متابعة إصدار التفويض.
         </p>
 
         <?php if ($error): ?>
@@ -94,20 +101,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         <?php endif; ?>
 
-        <!-- دمج Gradio الخاص بـ face_app.py -->
-        <iframe
-            src="http://127.0.0.1:7861"
-            class="voice-frame"
-            title="Face ID Demo"
-            allow="camera; microphone"
-        ></iframe>
+        <!-- رابط يفتح واجهة التحقق بالوجه (Gradio) -->
+<a href="https://randal-apish-nondistortedly.ngrok-free.dev/?ngrok-skip-browser-warning=true"
+   target="_blank"
+   class="btn">
+    بدء التحقق بالوجه
+</a>
+
 
         <form method="POST" style="margin-top:20px;">
             <div class="verify-buttons">
+
+                <?php if ($debug_mode): ?>
+                    <button type="submit" name="skip" class="btn-secondary" style="background:#666;">
+                        تخطي خطوة التحقق بالوجه (اختبار)
+                    </button>
+                <?php endif; ?>
+
                 <button type="submit" name="cancel" class="btn-secondary">
-                    إلغاء
+                    إلغاء العملية
                 </button>
-                <button type="submit" name="face_ok" class="btn-primary" style="max-width: 220px;">
+
+                <button type="submit" name="face_ok" class="btn-primary" style="max-width:230px;">
                     تم التحقق بالوجه بنجاح
                 </button>
             </div>

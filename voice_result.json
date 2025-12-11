@@ -1,1 +1,8 @@
-{"verified": true, "similarity": 0.9876719117164612, "threshold": 0.8, "timestamp": 1764419481.6858227}
+{
+  "verified": true,
+  "matched_id": "2211111111",
+  "score": 0.9984125866601994,
+  "threshold": 0.75,
+  "source": "local",
+  "timestamp": 1765463748.217038
+}

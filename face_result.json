@@ -1,1 +1,7 @@
-{"verified": true, "distance": 0.123714, "threshold": 0.4, "timestamp": 1764419343.9183252}
+{
+  "verified": true,
+  "matched_id": "2211111111",
+  "score": 1.0,
+  "threshold": 0.85,
+  "timestamp": 1765463721.052939
+}

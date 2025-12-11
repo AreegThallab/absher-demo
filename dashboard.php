@@ -11,14 +11,126 @@ if (empty($_SESSION['is_logged_in'])) {
     exit;
 }
 
-$user_name = $_SESSION['user_name'] ?? 'مستخدم أبشر';
+// =======================
+// جلب بيانات المستخدم من قاعدة البيانات (نتأكد من has_voice)
+// =======================
+$user_id = $_SESSION['user_id'] ?? null;
+if (!$user_id) {
+    header("Location: login.php");
+    exit;
+}
 
-// متغيّر رسالة التنبيه
-$behavior_warning = "";
+$stmtUser = $conn->prepare("SELECT full_name, has_voice, voice_path FROM users WHERE id = ?");
+$stmtUser->execute([$user_id]);
+$userRow = $stmtUser->fetch(PDO::FETCH_ASSOC);
+
+if (!$userRow) {
+    // لو صار شيء غريب والمستخدم مو موجود
+    header("Location: logout.php");
+    exit;
+}
+
+$user_name = $_SESSION['user_name'] ?? ($userRow['full_name'] ?? 'مستخدم أبشر');
+$has_voice = (int)($userRow['has_voice'] ?? 0);
+
+$voice_error = "";
 
 // =======================
-// منطق بسيط لرصد حركة غير اعتيادية داخل الويب
-// (عدد التنقلات خلال 30 ثانية)
+// بوابة تسجيل البصمة الصوتية للمستخدم الجديد
+// =======================
+if ($has_voice === 0) {
+
+    // لو المستخدم ضغط زر "تم تسجيل البصمة الصوتية"
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['voice_done'])) {
+        $result_file = __DIR__ . '/voice_enroll_result.json';
+
+        if (file_exists($result_file)) {
+            $data = json_decode(file_get_contents($result_file), true);
+
+            if (!empty($data['success']) && !empty($data['file_path'])) {
+                // نخزن أن المستخدم صار عنده بصمة صوتية
+                $update = $conn->prepare("UPDATE users SET has_voice = 1, voice_path = ? WHERE id = ?");
+                $update->execute([$data['file_path'], $user_id]);
+
+                // نرجع نحمّل الصفحة من جديد، الآن has_voice = 1 → يدخل الداشبورد العادي
+                header("Location: dashboard.php");
+                exit;
+            } else {
+                $msg = $data['message'] ?? 'تعذر قراءة نتيجة التسجيل.';
+                $voice_error = "فشل تسجيل البصمة الصوتية: " . htmlspecialchars($msg, ENT_QUOTES, 'UTF-8');
+            }
+        } else {
+            $voice_error = "لم يتم استلام أي بصمة صوتية. الرجاء التسجيل من المربع أعلاه ثم إعادة المحاولة.";
+        }
+    }
+
+    // نعرض صفحة تسجيل البصمة الصوتية فقط، ونوقف بقية الكود
+    ?>
+    <!DOCTYPE html>
+    <html lang="ar" dir="rtl">
+    <head>
+        <meta charset="UTF-8">
+        <title>تسجيل البصمة الصوتية</title>
+        <link rel="stylesheet" href="styles.css">
+    </head>
+    <body class="dash-body">
+
+    <main class="verify-page">
+        <div class="verify-box">
+            <div class="verify-logos">
+                <img src="images/absher-logo.png" alt="Absher" class="verify-logo-absher">
+                <img src="images/Ministry-of-Interior-01.png" alt="Ministry of Interior" class="verify-logo-moi">
+            </div>
+
+            <h1 class="verify-title">تسجيل البصمة الصوتية</h1>
+            <p class="verify-text">
+                عزيزي المستخدم، نحتاج إلى تسجيل بصمتك الصوتية مرة واحدة فقط،
+                ليتم استخدامها لاحقًا في إجراءات التحقق الأمني المتقدمة.
+            </p>
+            <p class="verify-text" style="font-size:13px;color:#666;margin-top:6px;">
+                الرجاء تسجيل مقطع صوتي واضح من خلال النموذج أدناه، ثم الضغط على زر
+                <strong>تم تسجيل البصمة الصوتية</strong>.
+            </p>
+
+            <?php if (!empty($voice_error)): ?>
+                <div class="msg-error" style="margin-top:15px;">
+                    <?= $voice_error ?>
+                </div>
+            <?php endif; ?>
+
+            <!-- Gradio الخاص بالتسجيل الصوتي (voice_enroll.py على بورت 7863) -->
+            <iframe
+                src="http://127.0.0.1:7863"
+                class="voice-frame"
+                title="Voice Enroll"
+                allow="microphone"
+            ></iframe>
+
+            <form method="POST" style="margin-top:20px;">
+                <div class="verify-buttons" style="justify-content:center;">
+                    <button type="submit" name="voice_done" class="btn-primary" style="max-width:250px;">
+                        تم تسجيل البصمة الصوتية
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    </body>
+    </html>
+    <?php
+    exit; // مهم: نوقف هنا ولا نعرض الداشبورد قبل ما يسجل الصوت
+}
+
+// =======================
+// من هنا وطالع: الداشبورد العادية + نظام التحذير الأمني
+// =======================
+
+// مصفوفة تجمع كل التحذيرات مع نوعها
+$warnings = [];
+
+// =======================
+// منطق بسيط لرصد حركة غير اعتيادية داخل الويب (تنقل سريع بين الصفحات)
 // =======================
 if (!isset($_SESSION['page_moves'])) {
     $_SESSION['page_moves'] = [];
@@ -32,9 +144,12 @@ $_SESSION['page_moves'] = array_filter($_SESSION['page_moves'], function($t) {
     return (time() - $t) < 30;
 });
 
-// لو تجاوز عدد الحركات 6 خلال 30 ثانية → نعتبرها سلوك غريب
+// لو تجاوز عدد الحركات 6 خلال 30 ثانية → نعتبرها سلوك غريب (تنقل غير اعتيادي)
 if (count($_SESSION['page_moves']) > 6) {
-    $behavior_warning = "تم رصد تنقّل غير اعتيادي عبر صفحات المنصة، نوصي بالتحقق من هوية المستخدم.";
+    $warnings[] = [
+        'type' => 'nav',
+        'text' => 'تم رصد تنقّل غير اعتيادي عبر صفحات المنصة، نوصي بالتحقق من هوية المستخدم.'
+    ];
 }
 
 // =======================
@@ -42,28 +157,60 @@ if (count($_SESSION['page_moves']) > 6) {
 // =======================
 require_once 'security_behavior.php';   // تأكدي أن الملف موجود في نفس المجلد
 
-$user_id = isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : 0;
-
 if ($user_id > 0) {
 
-    // قيم تجريبية (مبالغ فيها لتوليد سلوك مشبوه)
-    $behaviorMetrics = [
-    'app_usage_min'      => 1500,
-    'screen_on_hours'    => 16,
-    'data_usage_mb'      => 8000,
-    'keyboard_pressures' => 900,
-    'mouse_clicks'       => 400,
-    'failed_logins'      => 5,
-    'downloads_per_min'  => 20,
-    'uploads_per_min'    => 10,
-    'nav_speed'          => 0.2,
-    'tabs_quickly'       => 40,
-];
+    // ============= حساب فيتشر pages_last_30s و intervals =============
+    $pageMoves = $_SESSION['page_moves'] ?? [];
+    $pages_last_30s = count($pageMoves);
 
+    $avg_page_interval = 30; // قيمة افتراضية
+    $idle_time = 0;
 
+    if ($pages_last_30s >= 2) {
+        $intervals = [];
+        $prev = null;
+        foreach ($pageMoves as $t) {
+            if ($prev !== null) {
+                $intervals[] = $t - $prev;
+            }
+            $prev = $t;
+        }
+
+        if (!empty($intervals)) {
+            $avg_page_interval = array_sum($intervals) / count($intervals);
+            $idle_time = max($intervals);
+        }
+    }
+
+    // ============= مدة الجلسة ============
     $now = time();
+    if (!isset($_SESSION['session_start_time'])) {
+        $_SESSION['session_start_time'] = $now;
+    }
+    $session_duration = $now - $_SESSION['session_start_time'];
 
-    // عشان ما نشغل بايثون كل رفريش: مرة كل 10 دقائق
+    // بما إننا الآن في صفحة الهوم فقط، نخلي عدد الصفحات المختلفة = 1
+    $unique_pages_count = 1;
+
+    // الأشياء اللي ما نقيسها فعلياً الآن نخليها 0 أو قيمة بسيطة
+    $avg_mouse_speed = 0.0;
+    $files_last_60s  = 0.0;
+    $size_last_60s   = 0.0;
+    $click_rate      = 0.0;
+
+    // ============= هنا نجهز المصفوفة بالشكل اللي يبغاه المودل ============
+    $behaviorMetrics = [
+        'pages_last_30s'     => $pages_last_30s,
+        'avg_page_interval'  => $avg_page_interval,
+        'avg_mouse_speed'    => $avg_mouse_speed,
+        'files_last_60s'     => $files_last_60s,
+        'size_last_60s'      => $size_last_60s,
+        'session_duration'   => $session_duration,
+        'unique_pages_count' => $unique_pages_count,
+        'click_rate'         => $click_rate,
+        'idle_time'          => $idle_time,
+    ];
+
     if (
         empty($_SESSION['last_behavior_check']) ||
         ($now - $_SESSION['last_behavior_check']) > 600
@@ -77,20 +224,16 @@ if ($user_id > 0) {
 
     if (is_array($behaviorResult)) {
         if (!empty($behaviorResult['suspicious'])) {
-            $msg = "تم رصد سلوك غير اعتيادي على هذا الحساب، قد يتم تقييد بعض الخدمات لأسباب أمنية.";
-            // لو فيه رسالة سابقة من منطق الحركة نضيف فوقها
-            if (!empty($behavior_warning)) {
-                $behavior_warning .= " " . $msg;
-            } else {
-                $behavior_warning = $msg;
-            }
+            $warnings[] = [
+                'type' => 'model',
+                'text' => 'تم رصد سلوك غير اعتيادي من نموذج تحليل السلوك، قد يتم تقييد بعض الخدمات لأسباب أمنية.'
+            ];
         }
-        // لو حابة تعرضين أخطاء النظام الداخلي:
-        // elseif (!empty($behaviorResult['error'])) {
-        //     $behavior_warning = "تنبيه من نظام الأمان: " . $behaviorResult['error'];
-        // }
     }
 }
+
+// هل عندنا تحذيرات من PHP (تنقل + مودل)؟
+$has_php_warnings = !empty($warnings);
 ?>
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -105,7 +248,7 @@ if ($user_id > 0) {
             position: fixed;
             inset: 0;
             background: rgba(0,0,0,0.45);
-            display: none; /* نفعّله بالـ JS فقط عند وجود تحذير */
+            display: none;
             align-items: center;
             justify-content: center;
             z-index: 2000;
@@ -131,35 +274,72 @@ if ($user_id > 0) {
             font-size: 14px;
             color: #444;
         }
+        .behavior-modal-content ul {
+            text-align: right;
+            margin: 0 0 10px 0;
+            padding-right: 20px;
+            font-size: 13px;
+        }
+        .behavior-modal-content li {
+            margin-bottom: 4px;
+        }
     </style>
 </head>
 <body class="dash-body">
 
-<?php if (!empty($behavior_warning)): ?>
-    <!-- بوب أب التنبيه الأمني -->
+<?php if ($has_php_warnings): ?>
+    <!-- بوب أب التنبيه الأمني (تحذيرات من PHP: مودل + تنقل + ممكن Mouse) -->
+    <div id="behaviorModal" class="behavior-modal" style="display:flex;">
+        <div class="behavior-modal-content">
+            <h3>تنبيه أمني</h3>
+            <ul id="behaviorWarningList">
+                <?php foreach ($warnings as $w): ?>
+                    <?php
+                        $prefix = '';
+                        if ($w['type'] === 'nav') {
+                            $prefix = 'تنبيه من نظام مراقبة التنقل: ';
+                        } elseif ($w['type'] === 'model') {
+                            $prefix = 'تنبيه من نموذج تحليل السلوك: ';
+                        } elseif ($w['type'] === 'mouse') {
+                            $prefix = 'تنبيه من مراقبة حركة المؤشر: ';
+                        }
+                    ?>
+                    <li>
+                        <strong><?= $prefix ?></strong>
+                        <?= htmlspecialchars($w['text'], ENT_QUOTES, 'UTF-8') ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <button id="behaviorModalAction"
+                    class="btn-primary"
+                    style="max-width:230px;margin-top:8px;">
+                الرجاء التحقق من المستخدم
+            </button>
+        </div>
+    </div>
+<?php else: ?>
+    <!-- مودال فاضي يستخدمه JS عند تحذير الماوس -->
     <div id="behaviorModal" class="behavior-modal">
         <div class="behavior-modal-content">
             <h3>تنبيه أمني</h3>
-            <p><?= htmlspecialchars($behavior_warning, ENT_QUOTES, 'UTF-8') ?></p>
-            <button id="behaviorModalClose"
+            <ul id="behaviorWarningList"></ul>
+            <button id="behaviorModalAction"
                     class="btn-primary"
-                    style="max-width:200px;margin-top:18px;">
-                حسنًا، فهمت
+                    style="max-width:230px;margin-top:8px;">
+                الرجاء التحقق من المستخدم
             </button>
         </div>
     </div>
 <?php endif; ?>
 
-<!-- ===== الهيدر الخاص بالداشبورد (مثل أبشر الرسمي) ===== -->
 <header class="dash-header-strip">
-
     <!-- يمين: شعار أبشر + رؤية 2030 -->
     <div class="dash-header-right">
         <img src="images/absher-logo.png" alt="أبشر" class="dash-logo-absher">
         <img src="images/vision2030.png" alt="رؤية 2030" class="dash-logo-vision">
     </div>
 
-    <!-- وسط: كروت (تسجيل خروج / English / دليل الخدمات / إشعارات / تعديل بيانات / الحساب) -->
+    <!-- وسط: كروت -->
     <div class="dash-header-center">
         <button class="dash-top-card" onclick="window.location.href='logout.php'">
             <span class="dash-top-icon">↩️</span>
@@ -203,26 +383,42 @@ if ($user_id > 0) {
     </div>
 </header>
 
-<!-- ===== شريط البحث ===== -->
 <section class="dash-search-bar">
     <input type="text" placeholder="اكتب هنا للبحث">
     <button type="button">بحث</button>
 </section>
 
-<!-- ===== المحتوى الرئيسي: يسار خدمات – يمين قائمة إلكترونية ===== -->
 <main class="dash-main-layout">
 
     <!-- المحتوى الرئيسي (يسار) -->
     <section class="dash-content">
 
-        <!-- 🔐 رسالة نظام تحليل السلوك (إن وجدت) داخل الصفحة أيضاً -->
-        <?php if (!empty($behavior_warning)): ?>
+        <!-- 🔐 رسالة نظام تحليل السلوك داخل الصفحة -->
+        <?php if ($has_php_warnings): ?>
             <div class="msg-error" style="margin-bottom:15px;">
-                <?= htmlspecialchars($behavior_warning, ENT_QUOTES, 'UTF-8') ?>
+                <strong>تنبيهات أمنية مفعّلة:</strong>
+                <ul style="margin:8px 0 0 0;padding-right:20px;font-size:13px;text-align:right;">
+                    <?php foreach ($warnings as $w): ?>
+                        <?php
+                            $prefix = '';
+                            if ($w['type'] === 'nav') {
+                                $prefix = 'تنقل الصفحات: ';
+                            } elseif ($w['type'] === 'model') {
+                                $prefix = 'نموذج تحليل السلوك: ';
+                            } elseif ($w['type'] === 'mouse') {
+                                $prefix = 'حركة الماوس: ';
+                            }
+                        ?>
+                        <li>
+                            <strong><?= $prefix ?></strong>
+                            <?= htmlspecialchars($w['text'], ENT_QUOTES, 'UTF-8') ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
             </div>
         <?php endif; ?>
 
-        <!-- الخدمات الرئيسية (نفس ترتيب أبشر) -->
+        <!-- الخدمات الرئيسية -->
         <div class="main-services-row">
             <div class="main-service-card">
                 <div class="main-service-icon">📅</div>
@@ -234,7 +430,6 @@ if ($user_id > 0) {
                 <div class="main-service-title">العمالة</div>
             </div>
 
-            <!-- ✅ كرت "المركبات" صار رابط لصفحة خدمات المركبات -->
             <a href="vehicles_services.php" style="text-decoration:none;color:inherit;display:block;">
                 <div class="main-service-card">
                     <div class="main-service-icon">🚗</div>
@@ -253,13 +448,10 @@ if ($user_id > 0) {
             </div>
         </div>
 
-        <!-- فاصل -->
         <div class="dash-divider-line"></div>
 
-        <!-- عنوان خدمات أخرى -->
         <h3 class="dash-section-title">خدمات أخرى</h3>
 
-        <!-- خدمات أخرى -->
         <div class="other-services-row">
             <div class="other-service-card">
                 <div class="other-service-icon">✈️</div>
@@ -323,9 +515,7 @@ if ($user_id > 0) {
 
 </main>
 
-<!-- ===== الفوتر الخاص بالداشبورد (مثل أبشر) ===== -->
 <footer class="dash-footer-strip">
-    <!-- الصندوق الأخضر -->
     <div class="dash-footer-brand">
         <div class="dash-footer-logo-box">
             <span class="dash-footer-absher-text">أبشر</span>
@@ -333,7 +523,6 @@ if ($user_id > 0) {
         <div class="dash-footer-number">920020405</div>
     </div>
 
-    <!-- روابط مهمة -->
     <div class="dash-footer-col">
         <h4>روابط مهمة</h4>
         <a href="#">بوابة وزارة الداخلية</a>
@@ -341,7 +530,6 @@ if ($user_id > 0) {
         <a href="#">الاستراتيجية الوطنية للبيانات والذكاء الاصطناعي</a>
     </div>
 
-    <!-- المساعدة والدعم -->
     <div class="dash-footer-col">
         <h4>المساعدة والدعم</h4>
         <a href="#">اتصل بنا</a>
@@ -349,7 +537,6 @@ if ($user_id > 0) {
         <a href="#">الأسئلة الشائعة</a>
     </div>
 
-    <!-- عن منصة أبشر + السوشيال -->
     <div class="dash-footer-col">
         <h4>عن منصة أبشر</h4>
         <a href="#">عن أبشر</a>
@@ -365,20 +552,52 @@ if ($user_id > 0) {
     </div>
 </footer>
 
-<?php if (!empty($behavior_warning)): ?>
 <script>
+// زر "الرجاء التحقق من المستخدم" → يحول لصفحة التحقق بالوجه
 document.addEventListener('DOMContentLoaded', function () {
-    var modal = document.getElementById('behaviorModal');
-    var btn   = document.getElementById('behaviorModalClose');
-    if (modal && btn) {
-        modal.style.display = 'flex';
+    var btn = document.getElementById('behaviorModalAction');
+    if (btn) {
         btn.addEventListener('click', function () {
-            modal.style.display = 'none';
+            var current = window.location.pathname.split('/').pop() || 'dashboard.php';
+            var redirectParam = encodeURIComponent(current);
+            window.location.href = 'verify_risk_face.php?redirect=' + redirectParam;
         });
     }
 });
+
+// منطق حركة الماوس (تحذير من نوع mouse)
+document.addEventListener('DOMContentLoaded', function () {
+    let modal = document.getElementById('behaviorModal');
+    let warningList = document.getElementById('behaviorWarningList');
+
+    let mouseMoves = [];
+    const WINDOW_MS = 5000;
+    const MOVE_THRESHOLD = 80;
+    let mouseWarningShown = false;
+
+    document.addEventListener('mousemove', function () {
+        const now = Date.now();
+        mouseMoves.push(now);
+
+        mouseMoves = mouseMoves.filter(t => now - t <= WINDOW_MS);
+
+        if (!mouseWarningShown && mouseMoves.length > MOVE_THRESHOLD) {
+            mouseWarningShown = true;
+
+            const li = document.createElement('li');
+            li.innerHTML = '<strong>تنبيه من مراقبة حركة المؤشر: </strong>' +
+                'تم رصد حركة غير اعتيادية للفأرة على هذه الجلسة، نوصي بالتحقق من هوية المستخدم.';
+            if (warningList) {
+                warningList.appendChild(li);
+            }
+
+            if (modal) {
+                modal.style.display = 'flex';
+            }
+        }
+    });
+});
 </script>
-<?php endif; ?>
 
 </body>
 </html>

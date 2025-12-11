@@ -899,3 +899,12 @@ body {
     letter-spacing: 0;
     color: #9e9e9e;
 }
+
+
+.delegate-otp-input::placeholder {
+    font-size: 14px;
+    letter-spacing: 0;
+    color: #9e9e9e;
+}
+
+

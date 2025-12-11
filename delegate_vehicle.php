@@ -13,6 +13,17 @@ if (empty($_SESSION['is_logged_in'])) {
 $user_id   = $_SESSION['user_id'] ?? null;
 $user_name = $_SESSION['user_name'] ?? 'مستخدم أبشر';
 
+// 0) جلب رقم هوية المستخدم من جدول users (لاستخدامه في auth_target.json)
+$target_national_id = null;
+if ($user_id !== null) {
+    $stmtUser = $conn->prepare("SELECT national_id FROM users WHERE id = ?");
+    $stmtUser->execute([$user_id]);
+    $userRow = $stmtUser->fetch(PDO::FETCH_ASSOC);
+    if ($userRow && !empty($userRow['national_id'])) {
+        $target_national_id = trim($userRow['national_id']);
+    }
+}
+
 // 1) جلب مركبات المستخدم لعرضها في القائمة المنسدلة
 $stmt = $conn->prepare("SELECT id, plate_number, model FROM vehicles WHERE owner_user_id = ?");
 $stmt->execute([$user_id]);
@@ -50,9 +61,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['delegation_otp_expires']  = time() + 5 * 60; // 5 دقائق
         $_SESSION['delegation_step']         = 'otp';
 
+        // ✳️ هنا نحدد من هو المستخدم الذي سيتم التحقق من وجهه وصوته
+        // في هذا السيناريو: صاحب الحساب (المفوِّض) بناءً على national_id من جدول users
+        if (!empty($target_national_id)) {
+            $authTargetFile = __DIR__ . '/auth_target.json';
+            file_put_contents(
+                $authTargetFile,
+                json_encode(['id' => $target_national_id], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
+            );
+            // مثال: يُكتب ملف auth_target.json بالشكل:
+            // { "id": "1111111111" }
+        }
+
         // في المشروع الفعلي هنا ترسلين SMS
         // الآن كديمو، نعرضه في الصفحة القادمة
-
         header("Location: verify_delegation.php");
         exit;
     } else {

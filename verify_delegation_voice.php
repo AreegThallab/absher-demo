@@ -14,10 +14,10 @@ if (!isset($_SESSION['pending_delegation'], $_SESSION['delegation_step'])) {
 }
 
 // نتأكد إنه خلص Face ID والآن في خطوة الصوت
-if ($_SESSION['delegation_step'] !== 'voice') {
-    header("Location: verify_delegation_face.php");
-    exit;
-}
+//if ($_SESSION['delegation_step'] !== 'voice') {
+  //  header("Location: verify_delegation_face.php");
+    //exit;
+//}
 
 $pending  = $_SESSION['pending_delegation'];
 $error    = "";
@@ -108,13 +108,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         <?php endif; ?>
 
-        <!-- دمج Gradio الخاص بالصوت (voice_app.py على بورت 7860) -->
-        <iframe
-            src="http://127.0.0.1:7860"
-            class="voice-frame"
-            title="Voice Verification Demo"
-            allow="microphone; camera"
-        ></iframe>
+<!-- دمج Gradio الخاص بالصوت (voice_app.py على بورت 7860) --> 
+ <a href="https://multigyrate-chere-uncharily.ngrok-free.dev"
+   target="_blank"
+   class="btn">
+    بدء التحقق بالصوت
+</a>
 
         <form method="POST" style="margin-top:20px;">
             <div class="verify-buttons" style="gap:10px; flex-wrap:wrap; justify-content:center;">
