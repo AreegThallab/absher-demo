@@ -102,11 +102,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
         <!-- رابط يفتح واجهة التحقق بالوجه (Gradio) -->
-<a href="https://randal-apish-nondistortedly.ngrok-free.dev/?ngrok-skip-browser-warning=true"
-   target="_blank"
-   class="btn">
-    بدء التحقق بالوجه
-</a>
+<iframe 
+    src="https://randal-apish-nondistortedly.ngrok-free.dev/?ngrok-skip-browser-warning=true"
+    width="100%"
+    height="500"
+    style="border:none; border-radius:14px;"
+    allow="camera; microphone; autoplay"
+    sandbox="allow-same-origin allow-scripts allow-modals allow-forms allow-popups allow-presentation">
+</iframe>
 
 
         <form method="POST" style="margin-top:20px;">

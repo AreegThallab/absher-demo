@@ -38,7 +38,7 @@ face_detector = cv2.CascadeClassifier(
 # Dictionary لحفظ بصمة الوجه لكل مستخدم: user_id -> صورة وجه (numpy)
 face_templates = {}
 
-# 🔒 عتبة التطابق (0 إلى 1) – كل ما قربت من 1 كان التطابق أقوى
+# 🔒 عتبة التطابق (0 إلى 1)
 THRESHOLD = 0.85
 
 
@@ -93,8 +93,8 @@ def download_image_to_cache(user_id, url):
             print(f"❌ فشل تحميل الصورة من الإنترنت لـ {user_id}: {e}")
             return None
 
-            img_array = np.frombuffer(resp.content, np.uint8)
-            img = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
+        img_array = np.frombuffer(resp.content, np.uint8)
+        img = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
     else:
         # قراءة من ملف محلي
         local_path = url
@@ -114,10 +114,7 @@ def download_image_to_cache(user_id, url):
 
 
 def _detect_biggest_face(gray_img):
-    """
-    ترجع أكبر وجه في الصورة (لو فيه أكثر من وجه)
-    أو None لو ما فيه أي وجه.
-    """
+    """ترجع أكبر وجه في الصورة أو None لو مافيه وجه واضح."""
     faces = face_detector.detectMultiScale(gray_img, 1.1, 4)
 
     if len(faces) == 0:
@@ -135,12 +132,7 @@ def _detect_biggest_face(gray_img):
 
 
 def load_faces_from_csv():
-    """
-    قراءة ملف CSV واستخراج بصمات الوجوه
-    CSV يجب أن يحتوي على:
-      - ID
-      - Face_Link
-    """
+    """قراءة ملف CSV واستخراج بصمات الوجوه"""
     if not os.path.exists(CSV_FILE):
         print("⚠️ ملف database.csv غير موجود، تأكدي من اسمه ومساره.")
         return
@@ -177,9 +169,7 @@ def load_faces_from_csv():
 
 
 def analyze_and_save_result(verified, matched_id, score):
-    """
-    حفظ النتيجة في ملف JSON عشان PHP يقدر يقراها.
-    """
+    """حفظ النتيجة في ملف JSON عشان PHP يقدر يقراها."""
     data = {
         "verified": bool(verified),
         "matched_id": matched_id,
@@ -255,10 +245,7 @@ load_faces_from_csv()
 # ===== واجهة Gradio =====
 
 def verify_face_ui(image_numpy):
-    """
-    Gradio يعطينا الصورة كـ Numpy Array (RGB).
-    نحولها لـ BGR ونكمل التحقق.
-    """
+    """Gradio يعطينا الصورة كـ Numpy Array (RGB)."""
     if image_numpy is None:
         analyze_and_save_result(False, None, None)
         return "📷 التقطي صورة، ثم اضغطي زر التحقق."
@@ -274,8 +261,8 @@ with gr.Blocks() as demo_face:
     )
 
     img_input = gr.Image(
-        sources=["webcam", "upload"],   # كاميرا + رفع كخطة احتياط
-        type="numpy",                   # مصفوفة صورة
+        sources=["webcam"],            # ✅ كاميرا فقط
+        type="numpy",
         label="📷 التقطي صورة من الكاميرا",
     )
 

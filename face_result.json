@@ -1,7 +1,7 @@
 {
-  "verified": true,
-  "matched_id": "2211111111",
-  "score": 1.0,
+  "verified": false,
+  "matched_id": null,
+  "score": null,
   "threshold": 0.85,
-  "timestamp": 1765463721.052939
+  "timestamp": 1765473742.750548
 }

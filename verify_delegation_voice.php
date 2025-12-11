@@ -109,11 +109,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
 <!-- دمج Gradio الخاص بالصوت (voice_app.py على بورت 7860) --> 
- <a href="https://multigyrate-chere-uncharily.ngrok-free.dev"
-   target="_blank"
-   class="btn">
-    بدء التحقق بالصوت
-</a>
+<iframe
+    src="https://multigyrate-chere-uncharily.ngrok-free.dev"
+    width="100%"
+    height="500"
+    style="border:none; border-radius:14px;"
+    allow="microphone; camera; autoplay"
+    sandbox="allow-same-origin allow-scripts allow-modals allow-forms allow-popups allow-presentation"
+></iframe>
+
 
         <form method="POST" style="margin-top:20px;">
             <div class="verify-buttons" style="gap:10px; flex-wrap:wrap; justify-content:center;">
